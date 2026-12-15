@@ -67,6 +67,25 @@ func TestCompile(t *testing.T) {
 	})
 }
 
+func TestCompileResWithCPU(t *testing.T) {
+	clangBin, ok := os.LookupEnv("CLANG")
+	if !ok {
+		clangBin = "/usr/bin/clang"
+	}
+	for _, cpu := range []string{"v1", "v3"} {
+		t.Run(cpu, func(t *testing.T) {
+			source := []byte("#if __BPF_CPU_VERSION__ != " + cpu[1:] + "\n#error wrong CPU\n#endif\nint main() { return 0; }")
+			res, err := CompileResWithCPU(source, "test", Opts{Clang: clangBin}, cpu)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(res.ELF) == 0 {
+				t.Fatal("ELF empty")
+			}
+		})
+	}
+}
+
 func mustReadFile(tb testing.TB, dir string, file string) []byte {
 	val, err := os.ReadFile(filepath.Join(dir, file))
 	if err != nil {
